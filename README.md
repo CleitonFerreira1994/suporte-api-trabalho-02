@@ -1,65 +1,51 @@
-# API de Chamados — Trabalho 02 (`suporte-api-trabalho-02`)
+# API de Chamados — Trabalho 02
 
-Evolução da API REST de chamados de suporte técnico desenvolvida no Trabalho 01, agora com persistência permanente em **PostgreSQL** via **Spring Data JPA**, operações CRUD completas (`GET`, `POST`, `PUT`, `DELETE`), **DTOs** e tratamento explícito de códigos HTTP.
+Evolução da API REST para gerenciamento de chamados de suporte técnico desenvolvida no Trabalho 01. Esta versão preserva os contratos anteriores e adiciona persistência em PostgreSQL via Spring Data JPA, operações completas de atualização e exclusão, DTOs para entrada e saída e padronização dos códigos HTTP.
 
-## Tecnologias e arquitetura
+## Tecnologias e requisitos
 
-* **Linguagem / Framework:** Java, Spring Boot 4.1.2
-* **Persistência:** Spring Data JPA, PostgreSQL (`chamados-pg`, porta `5432`)
-* **Validação:** Jakarta Bean Validation
-* **Formato de troca:** JSON
-* **Estrutura principal:**
-  * Entidade JPA `Chamado` (`id`, `titulo`, `solicitante`, `setor`, `prioridade`, `status`)
-  * Enums `Status` e `Prioridade`
-  * DTOs de entrada (cadastro/atualização) e de saída (resposta)
-  * `ChamadoRepository` (`JpaRepository`)
-  * `DataInitializer` (carga inicial com pelo menos 10 chamados fictícios, de forma idempotente)
-  * Controller REST na porta `8080`
+* **Linguagem e framework:** Java e Spring Boot
+* **Persistência:** Spring Data JPA e PostgreSQL
+* **Formato de dados:** JSON
+* **Entidade principal:** `Chamado` (`id`, `titulo`, `solicitante`, `setor`, `prioridade` e `status`)
+* **Carga inicial:** Seed com pelo menos 10 chamados fictícios para demonstração
 
-## Endpoints e contratos HTTP
+## Endpoints e contratos
 
-| Método | Rota | Descrição | Status esperado |
+| Método | Rota | Finalidade | Códigos HTTP |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/chamados` | Lista todos os chamados | `200` |
-| `GET` | `/chamados/{id}` | Consulta chamado por ID | `200` / `404` |
-| `GET` | `/chamados/setor?nome=financeiro` | Filtra chamados por setor | `200` |
-| `GET` | `/chamados/prioridade?nivel=alta` | Filtra chamados por prioridade | `200` |
-| `GET` | `/chamados/busca?texto=impressora` | Busca chamados pelo título | `200` |
+| `GET` | `/chamados/{id}` | Consulta chamado por ID | `200`, `404` |
+| `GET` | `/chamados/setor?nome=financeiro` | Filtra por setor | `200` |
+| `GET` | `/chamados/prioridade?nivel=alta` | Filtra por prioridade | `200` |
+| `GET` | `/chamados/busca?texto=impressora` | Busca por título | `200` |
 | `GET` | `/chamados/criticos` | Lista chamados críticos | `200` |
 | `GET` | `/chamados/resumo` | Retorna quantidades por status | `200` |
-| `POST` | `/chamados` | Cadastra um novo chamado | `201` |
-| `PUT` | `/chamados/{id}` | Atualiza os dados de um chamado existente | `200` / `404` |
-| `DELETE` | `/chamados/{id}` | Remove um chamado do banco | `204` / `404` |
+| `POST` | `/chamados` | Cadastra novo chamado | `201` |
+| `PUT` | `/chamados/{id}` | Atualiza chamado existente | `200`, `404` |
+| `DELETE` | `/chamados/{id}` | Remove chamado do banco | `204`, `404` |
 
-## Como configurar e executar (Codespaces + PostgreSQL)
+## Análise técnica
 
-1. Garanta o contêiner/serviço PostgreSQL ativo em `localhost:5432` (ex.: `chamados-pg`).
-2. Configure as propriedades de conexão (`spring.datasource.url`, `spring.datasource.username`, `spring.datasource.password` e `spring.jpa.hibernate.ddl-auto`).
-3. Suba a API na porta `8080`:
+### Alterações em relação ao Trabalho 01
+O projeto reutilizou a base anterior preservando os oito endpoints iniciais e os atributos do chamado. As mudanças centrais foram a substituição do armazenamento em memória por banco relacional, a separação entre contratos de API e modelo persistido via DTOs, a inclusão de `PUT` e `DELETE` e o retorno consistente de `200`, `201`, `204` e `404`.
 
-```bash
-./mvnw spring-boot:run
+### Substituição do armazenamento em memória por Spring Data JPA e Repository
+As coleções Java voláteis deixaram de ser a fonte de verdade da aplicação. Listagens, filtros (`setor`, `prioridade`, `busca`, `criticos`, `resumo`), inserções, atualizações e exclusões passaram a ser delegadas a um `Repository` do Spring Data JPA, mantendo a compatibilidade com os parâmetros esperados pelo cliente.
 
-Consulte as requisições de referência em testes.http e os prints/registros em docs/evidencias/.
+### Persistência no PostgreSQL
+A entidade JPA mapeia os campos do chamado para a tabela no PostgreSQL. A inicialização garante a população de registros de demonstração sem impedir que alterações, inclusões e remoções permaneçam íntegras após reinicializações da aplicação.
 
-Análise técnica
-Alterações em relação ao Trabalho 01
-Substituição da lista/coleção em memória por persistência relacional no PostgreSQL.
-Introdução de DTOs para desacoplar o contrato JSON externo da entidade persistida.
-Adição dos endpoints PUT /chamados/{id} (atualização no mesmo registro) e DELETE /chamados/{id} (remoção definitiva).
-Padronização das respostas HTTP (200, 201, 204 e 404 para IDs inexistentes).
-Substituição do armazenamento em memória por Spring Data JPA e Repository
-O controller/serviço deixou de manipular um ArrayList volátil e passou a delegar consultas, filtros, buscas e gravações ao ChamadoRepository.
-Os filtros por setor, prioridade, título, críticos e resumo por status passaram a ser resolvidos via consultas derivadas/JPQL no repositório, mantendo os contratos do Trabalho 01.
-Persistência no PostgreSQL e seed inicial
-A entidade Chamado é mapeada para tabela no PostgreSQL mantendo id, titulo, solicitante, setor, prioridade e status.
-O DataInitializer popula dados iniciais de demonstração (mínimo de 10 chamados) sem duplicar registros em reinicializações, garantindo que alterações e novos cadastros sobrevivam ao restart da aplicação.
-Diferença entre entidade JPA e DTO
-Entidade JPA (Chamado): representa o estado persistido no banco (mapeamento relacional, ciclo de vida gerenciado pelo EntityManager/JPA).
-DTO (entrada e saída): define exatamente o payload aceito no POST/PUT e o formato retornado pela API, evitando expor detalhes internos de persistência ou acoplar mudanças de schema ao contrato HTTP.
-Operações de atualização (PUT) e exclusão (DELETE)
-PUT /chamados/{id}: busca o registro no ChamadoRepository; se não existir, retorna 404. Se existir, atualiza os campos da entidade gerenciada e salva, preservando o mesmo id (sem criar duplicata), retornando 200.
-DELETE /chamados/{id}: verifica a existência do id (retornando 404 se ausente) e executa a remoção no PostgreSQL, retornando 204.
-Evidências de testes
+### Diferença entre entidade JPA e DTO
+A entidade JPA representa o registro persistido e o ciclo de vida gerenciado pelo provedor de persistência. Os DTOs definem os payloads de entrada (cadastro e atualização) e de saída da API, evitando expor detalhes internos do banco ou acoplar mudanças de tabela ao JSON externo.
 
-Os registros em docs/evidencias/ cobrem as 10 operações exigidas (listagem, consulta por ID, filtros por setor/prioridade/título, críticos, resumo por status, POST 201, PUT 200, DELETE 204, além de 404 em ID inexistente) e a verificação de persistência após reinício da aplicação (incluindo o registro de teste ed8bdea2-4b53-43d6-a5aa-357786fd3609).
+### Operações de atualização e exclusão
+* **`PUT /chamados/{id}`:** localiza o chamado no repositório (retornando `404` se inexistente), aplica as alterações sobre o registro existente e persiste a atualização, sem criar duplicatas (`200`).
+* **`DELETE /chamados/{id}`:** valida a existência do identificador (retornando `404` se ausente) e remove o registro do PostgreSQL (`204`).
+
+## Configuração e execução
+
+1. Suba uma instância do PostgreSQL e crie/configure o banco de dados da aplicação.
+2. Defina URL, usuário, senha e propriedades do JPA na configuração do projeto.
+3. Execute a aplicação com o comando de build do repositório (ex.: `./mvnw spring-boot:run`).
+4. Valide os fluxos usando os exemplos de requisição do projeto e confira os registros em `docs/evidencias/` (incluindo as 10+ operações exigidas, respostas JSON, códigos HTTP e persistência após reinício).
