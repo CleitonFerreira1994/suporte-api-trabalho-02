@@ -27,8 +27,8 @@ POST https://congenial-funicular-q7gr6x6prwjc9vx7-8080.app.github.dev/chamados
 Content-Type: application/json
 
 {
-  "titulo": "Troca de SSD no notebook",
-  "solicitante": "Cleiton",
+  "titulo": "Troca Memoria Notebook",
+  "solicitante": "Joselito",
   "setor": "TI",
   "prioridade": "ALTA",
   "status": "ABERTO"
