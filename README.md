@@ -1,37 +1,42 @@
-# suporte-api-trabalho
-# API de Gerenciamento de Chamados de Suporte
+cat << 'EOF' > README.md
+# API de Chamados — Trabalho 02 (`suporte-api-trabalho-02`)
 
-**Disciplina:** Linguagens para Aplicação Comercial
-**Aluno:** Cleiton Ferreira de Jesus
+API REST desenvolvida em Java com Spring Boot para gerenciamento de chamados, com persistência em PostgreSQL via Spring Data JPA e validação de dados.
 
-## Estrutura e Arquitetura do Projeto
-O projeto foi desenvolvido seguindo o padrão arquitetural MVC (Model-View-Controller) adaptado para APIs RESTful. A estrutura de pacotes separa as responsabilidades de forma coesa, garantindo a organização do código-fonte:
-- **`model`**: Contém a classe de domínio principal (`Chamado`) e as enumerações de regras de negócio (`Status` e `Prioridade`).
-- **`controller`**: Contém o `ChamadoController`, responsável por expor os endpoints HTTP, isolando o roteamento da aplicação.
+## Stack e arquitetura
 
-## Endpoints da API (Guia de Uso)
+* **Linguagem / Framework:** Java, Spring Boot 4.1.2
+* **Persistência:** Spring Data JPA, PostgreSQL (`chamados-pg`, porta `5432`)
+* **Validação:** Jakarta Bean Validation
+* **Estrutura principal:**
+  * `Chamado` (entidade) e enums `Status` / `Prioridade`
+  * DTOs para entrada/saída
+  * `ChamadoRepository`
+  * `DataInitializer` (carga inicial segura de dados)
+  * Controller REST na porta `8080`
 
-Abaixo estão documentadas as requisições disponíveis para testar a API. O projeto inclui um arquivo `testes.http` na raiz, configurado para uso com a extensão **REST Client** no VS Code/Codespaces.
+## Endpoints (CRUD)
 
-- **`GET /chamados`**: Retorna a lista completa de todos os chamados registrados.
-- **`GET /chamados/{id}`**: Busca um chamado específico pelo seu ID (UUID).
-- **`GET /chamados/setor?nome={setor}`**: Filtra a lista de chamados por um setor específico (ex: Financeiro, TI).
-- **`GET /chamados/prioridade?nivel={nivel}`**: Filtra os chamados pelo nível de prioridade (`ALTA`, `MEDIA`, `BAIXA`).
-- **`GET /chamados/busca?texto={palavra}`**: Realiza uma busca textual no título dos chamados.
-- **`GET /chamados/criticos`**: Retorna apenas os chamados com prioridade `ALTA` e que ainda não possuem o status `RESOLVIDO`.
-- **`GET /chamados/resumo`**: Retorna um balanço quantitativo com o total de chamados agrupados por status (ABERTO, EM_ANDAMENTO, RESOLVIDO).
-- **`POST /chamados`**: Rota para cadastrar um novo chamado. Espera receber um corpo no formato JSON com os atributos: `titulo`, `solicitante`, `setor`, `prioridade` e `status`. Retorna Status 201 (Created) e o objeto gerado com o novo ID.
+| Método | Rota | Descrição |
+| :--- | :--- | :--- |
+| `GET` | `/chamados` | Lista chamados |
+| `GET` | `/chamados/{id}` | Busca chamado por ID |
+| `POST` | `/chamados` | Cria um novo chamado |
+| `PUT` | `/chamados/{id}` | Atualiza um chamado existente |
+| `DELETE` | `/chamados/{id}` | Remove um chamado |
 
-## Análise Técnica
+## Como executar (Codespaces + PostgreSQL)
 
-**1. Como o Spring Boot recebe e processa requisições HTTP:**
-O Spring Boot inicializa um servidor web embutido (neste caso, o Apache Tomcat). Quando uma requisição HTTP chega pela rede, ela é interceptada pelo `DispatcherServlet`, que funciona como o *Front Controller* da aplicação. Este componente central analisa a rota da URL e o método HTTP (GET, POST, etc.) e encaminha a requisição para o método específico mapeado no Controller.
+1. Suba ou garanta o contêiner PostgreSQL ativo em `localhost:5432` (ex.: `chamados-pg`).
+2. Configure as variáveis/propriedades de conexão (`spring.datasource.*`) no ambiente.
+3. Inicie a aplicação na porta `8080`:
 
-**2. Qual é a função do Controller na aplicação:**
-A camada Controller atua como a interface de comunicação da API. Sua função é receber as requisições vindas dos clientes (frontend, Postman, REST Client), extrair parâmetros das rotas ou corpo da mensagem (utilizando anotações como `@PathVariable`, `@RequestParam` ou `@RequestBody`), executar o processamento e devolver os dados solicitados junto com o código de Status HTTP adequado (ex: 200 OK ou 201 Created).
+```bash
+./mvnw spring-boot:run
 
-**3. Como ocorre a conversão entre objetos Java e JSON:**
-Essa conversão ocorre de maneira bidirecional e automática através da biblioteca **Jackson**, nativa do ecossistema `spring-boot-starter-web`. Quando a requisição envia um JSON (em um POST, por exemplo), o Jackson realiza a **desserialização**, instanciando automaticamente um objeto Java a partir das chaves do JSON. Quando o Controller retorna um objeto ou uma `List` no Java, ocorre a **serialização**, convertendo a estrutura de objetos para o formato de texto JSON enviado ao cliente.
+Testes e evidências
+Requisições de exemplo: testes.http
+Prints e registros de execução (incluindo persistência após reinício): docs/evidencias/
+EOF
 
-**4. Por que os chamados cadastrados não permanecem armazenados após reiniciar a aplicação:**
-O armazenamento foi implementado utilizando uma estrutura de dados em memória, especificamente uma `ArrayList`. Essa lista é mantida apenas na memória RAM alocada para a Máquina Virtual Java (JVM) durante o tempo de execução do projeto. Quando o servidor é encerrado ou reiniciado, o ciclo de vida da aplicação termina, a memória RAM é limpa pelo sistema operacional e todos os objetos inseridos perdem-se. Para obter a persistência definitiva dos dados entre reinicializações, a aplicação precisaria ser integrada a um SGBD (Sistema de Gerenciamento de Banco de Dados) físico utilizando frameworks de persistência como o Spring Data JPA.
+git add README.md && git commit -m "docs: atualiza README" && git push -u origin main
